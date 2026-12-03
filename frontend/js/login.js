@@ -1,7 +1,7 @@
 const API = 'http://127.0.0.1:8000'
 const formLogin = document.getElementById('form-login')
 
-formLogin.addEventListener('submit', async (e) => {
+formLogin?.addEventListener('submit', async (e) => {
   e.preventDefault()
 
   const dados = {

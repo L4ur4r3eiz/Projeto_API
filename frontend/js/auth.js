@@ -1,7 +1,5 @@
 // ============================================================
 // js/auth.js — Funções compartilhadas de autenticação
-// Descrição: Usadas por toda tela protegida, pra checar login
-//            e mandar o token em toda requisição pra API.
 // ============================================================
 
 // ─── Bloqueia a página se não tiver um token guardado ───
@@ -35,6 +33,11 @@ function aplicarControleDeAcesso(tipo) {
 
 function protegerPagina(permitirCadastroPublico = false) {
   const token = localStorage.getItem('token')
+  const paginaAtual = window.location.pathname.split('/').pop().toLowerCase()
+
+  if (paginaAtual === 'login.html') {
+    return true
+  }
 
   if (!token && permitirCadastroPublico && window.location.pathname.endsWith('/cadastro.html')) {
     return true
@@ -56,7 +59,6 @@ function protegerPagina(permitirCadastroPublico = false) {
 
   localStorage.setItem('tipo', tipo)
 
-  const paginaAtual = window.location.pathname.split('/').pop().toLowerCase()
   const paginasAdministrativas = ['cadastro.html', 'senioridade.html', 'estilos.html', 'tatuadores.html']
   if (tipo !== 'admin' && paginasAdministrativas.includes(paginaAtual)) {
     document.body.hidden = true
@@ -73,24 +75,32 @@ async function fetchAutenticado(url, opcoes = {}) {
   const token = localStorage.getItem('token')
   const headers = { ...opcoes.headers }
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
+  if (!token) {
+    window.location.href = 'login.html'
+    throw new Error('Sessão não autenticada')
   }
 
+  headers.Authorization = `Bearer ${token}`
   const resposta = await fetch(url, { ...opcoes, headers })
 
   if (resposta.status === 401) {
     localStorage.removeItem('token')
     localStorage.removeItem('tipo')
     window.location.href = 'login.html'
+  } else if (resposta.status === 403) {
+    window.location.href = 'dashboard.html'
   }
 
   return resposta
 }
 
-// ─── Desloga: apaga o token e volta pra tela de login ───
 function sair() {
   localStorage.removeItem('token')
   localStorage.removeItem('tipo')
   window.location.href = 'login.html'
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  protegerPagina()
+  aplicarControleDeAcesso(obterTipoUsuario())
+})
