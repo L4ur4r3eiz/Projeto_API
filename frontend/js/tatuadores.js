@@ -137,7 +137,14 @@ async function preencherFormularioEdicao(tatuador) {
 async function deletarTatuador(id) {
   if (!confirm('Tem certeza que deseja excluir este tatuador?')) return
 
-  await fetchAutenticado(`${API}/tatuadores/${id}`, { method: 'DELETE' })
+  const resposta = await fetchAutenticado(`${API}/tatuadores/${id}`, { method: 'DELETE' })
+  const resultado = await resposta.json()
+
+  if (!resposta.ok || resultado.erro) {
+    alert('Erro ao excluir: ' + (resultado.detail || resultado.erro || 'Não foi possível excluir este tatuador.'))
+    return
+  }
+
   listarTatuadores()
 }
 

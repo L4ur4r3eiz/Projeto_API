@@ -19,7 +19,14 @@ formLogin.addEventListener('submit', async (e) => {
     const resultado = await resposta.json()
 
     if (resposta.ok && resultado.access_token) {
+      const tipo = obterTipoUsuario(resultado.access_token)
+      if (!tipo) {
+        alert('Não foi possível identificar o perfil do usuário.')
+        return
+      }
+
       localStorage.setItem('token', resultado.access_token)
+      localStorage.setItem('tipo', tipo)
       window.location.href = 'dashboard.html'
     } else {
       alert('Erro ao entrar: ' + (resultado.detail || resultado.erro || 'Resposta inválida da API'))

@@ -4,7 +4,8 @@
 #            Cada tatuador pertence a uma senioridade (FK).
 # ============================================================
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
+from mysql.connector.errors import IntegrityError
 from pydantic import BaseModel
 from typing import Optional, List
 from database import conectar
@@ -133,11 +134,36 @@ def deletar_tatuador(id: int):
     cursor = conn.cursor()
 
     try:
+        cursor.execute(
+            "SELECT idtatuador FROM tatuador WHERE idtatuador = %s FOR UPDATE",
+            (id,)
+        )
+        if not cursor.fetchone():
+            raise HTTPException(status_code=404, detail="Tatuador não encontrado")
+
+        cursor.execute(
+            "SELECT idagendamento FROM agendamento WHERE idtatuador = %s LIMIT 1",
+            (id,)
+        )
+        if cursor.fetchone():
+            raise HTTPException(
+                status_code=409,
+                detail="Não é possível excluir este tatuador porque existem agendamentos vinculados. O histórico foi preservado."
+            )
+
+        cursor.execute("DELETE FROM tatuador_estilo WHERE idtatuador = %s", (id,))
         cursor.execute("DELETE FROM tatuador WHERE idtatuador = %s", (id,))
         conn.commit()
-        conn.close()
         return {"mensagem": "Tatuador deletado com sucesso"}
-    except Exception as erro:
+    except HTTPException:
         conn.rollback()
+        raise
+    except IntegrityError as erro:
+        conn.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Não foi possível excluir este tatuador porque há registros vinculados."
+        ) from erro
+    finally:
+        cursor.close()
         conn.close()
-        return {"erro": "Não foi possível excluir este tatuador. Verifique se ele possui agendamentos ou estilos cadastrados."}
